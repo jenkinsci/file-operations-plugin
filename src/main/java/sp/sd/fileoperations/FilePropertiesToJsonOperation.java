@@ -10,6 +10,8 @@ import hudson.model.TaskListener;
 import hudson.remoting.VirtualChannel;
 import java.io.File;
 import java.io.Serializable;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Properties;
 import java.util.regex.Pattern;
 import org.jenkinsci.Symbol;
@@ -112,9 +114,9 @@ public class FilePropertiesToJsonOperation extends FileOperation implements Seri
                 if (value.equals("true") || value.equals("false")) {
                     json.put(key.toString(), Boolean.parseBoolean(value));
                 } else if (intPattern.matcher(value).matches()) {
-                    json.put(key.toString(), Integer.parseInt(value));
+                    json.put(key.toString(), new BigInteger(value));
                 } else if (floatPattern.matcher(value).matches()) {
-                    json.put(key.toString(), Float.parseFloat(value));
+                    json.put(key.toString(), new BigDecimal(value));
                 } else {
                     json.put(key.toString(), value);
                 }
