@@ -10,10 +10,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import hidden.jth.org.apache.commons.lang3.RandomStringUtils;
+import hudson.FilePath;
+import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
+import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import java.io.File;
+import java.util.List;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -128,7 +132,24 @@ class FileDownloadOperationTest {
 
         // validate
         assertFalse(result);
-        assertTrue(download.exists()); // empty file created
-        assertEquals(0, download.length()); // empty file created
+        assertFalse(download.exists());
+    }
+
+    @Test
+    void shouldKeepExistingTargetWhenDownloadFails() throws Exception {
+        wireMock.stubFor(get(urlEqualTo(TEST_PATH))
+                .willReturn(aResponse().withStatus(HttpStatus.SC_NOT_FOUND).withBody("Not here")));
+
+        FreeStyleProject project = jenkins.createFreeStyleProject();
+        FilePath target = jenkins.jenkins.getWorkspaceFor(project).child(DUMMY_ZIP);
+        target.write("previous download", "UTF-8");
+        project.getBuildersList()
+                .add(new FileOperationsBuilder(List.of(new FileDownloadOperation(
+                        wireMock.baseUrl() + TEST_PATH, "", "", ".", DUMMY_ZIP, null, null))));
+
+        FreeStyleBuild build = jenkins.buildAndAssertStatus(Result.FAILURE, project);
+
+        assertEquals("previous download", target.readToString());
+        jenkins.assertLogContains("404", build);
     }
 }
