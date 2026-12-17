@@ -90,6 +90,29 @@ class FilePropertiesToJsonOperationTest {
     }
 
     @Test
+    void shouldKeepValueOfLargeAndPreciseNumbers() throws Exception {
+        FreeStyleProject project = jenkins.createFreeStyleProject("test-properties-numbers");
+        FilePath workspace = jenkins.jenkins.getWorkspaceFor(project);
+        workspace.child("test.properties").write("""
+                        timestamp=1765950000000
+                        huge=123456789012345678901234567890
+                        decimal=1234567.89
+                        """, "UTF-8");
+        FilePath targetFile = workspace.child("output.json");
+        targetFile.write("{}", "UTF-8");
+        project.getBuildersList()
+                .add(new FileOperationsBuilder(
+                        List.of(new FilePropertiesToJsonOperation("test.properties", "output.json"))));
+
+        jenkins.buildAndAssertSuccess(project);
+
+        String json = targetFile.readToString();
+        assertTrue(json.contains("\"timestamp\":1765950000000"), json);
+        assertTrue(json.contains("\"huge\":123456789012345678901234567890"), json);
+        assertTrue(json.contains("\"decimal\":1234567.89"), json);
+    }
+
+    @Test
     void testRunOperationWithNonExistentFile() throws Exception {
         FreeStyleProject project = jenkins.createFreeStyleProject("test-properties-nonexistent");
 
