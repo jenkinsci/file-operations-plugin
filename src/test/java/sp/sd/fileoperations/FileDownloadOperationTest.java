@@ -150,6 +150,6 @@ class FileDownloadOperationTest {
         FreeStyleBuild build = jenkins.buildAndAssertStatus(Result.FAILURE, project);
 
         assertEquals("previous download", target.readToString());
-        jenkins.assertLogContains("404", build);
+        jenkins.assertLogContains("the server responded with 404 Not Found", build);
     }
 }
