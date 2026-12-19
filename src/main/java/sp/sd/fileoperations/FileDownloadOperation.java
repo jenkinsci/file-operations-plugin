@@ -185,15 +185,16 @@ public class FileDownloadOperation extends FileOperation implements Serializable
                     localContext.setAuthCache(authCache);
                 }
                 return httpClient.execute(host, httpGet, localContext, response -> {
+                    if (response.getCode() != HttpStatus.SC_OK) {
+                        listener.error("Download failed, the server responded with " + response.getCode() + " "
+                                + response.getReasonPhrase());
+                        return false;
+                    }
                     HttpEntity entity = response.getEntity();
                     try (OutputStream fosTarget = new FileOutputStream(fTarget)) {
-                        if (response.getCode() != HttpStatus.SC_OK) {
-                            return false;
-                        } else {
-                            entity.writeTo(fosTarget);
-                            listener.getLogger().println("Completed downloading file.");
-                            return true;
-                        }
+                        entity.writeTo(fosTarget);
+                        listener.getLogger().println("Completed downloading file.");
+                        return true;
                     }
                 });
             } catch (RuntimeException e) {
